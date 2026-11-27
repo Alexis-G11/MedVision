@@ -1,0 +1,26 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+
+# Model weights and data (track cards, not weights)
+backend/model_store/**/*.pt
+backend/model_store/**/*.pth
+backend/model_store/**/*.onnx
+backend/model_store/**/*.bin
+datasets/
+
+# OS / editors
+.DS_Store
+.idea/
+.vscode/

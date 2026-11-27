@@ -1,0 +1,44 @@
+{
+  "module": "malaria",
+  "name": "MalariaCNN",
+  "version": "1.0.0",
+  "framework": "pytorch",
+  "weights_file": "model.pt",
+  "architecture": "malaria_cnn:MalariaCNN",
+  "architecture_kwargs": {},
+  "labels": ["Uninfected", "Parasitized"],
+  "positive_label": "Parasitized",
+  "output": "sigmoid_logit",
+  "decision_threshold": 0.5,
+  "preprocessing": {
+    "input_size": [128, 128],
+    "interpolation": "bilinear",
+    "color_mode": "RGB",
+    "scale": 255.0,
+    "mean": null,
+    "std": null
+  },
+  "gradcam": { "target_layer": "features.6" },
+  "dataset": {
+    "name": "NIH malaria cell images (patient-level split, frozen curation)",
+    "split_strategy": "Patient-level, profile-stratified, seed 42",
+    "train_images": 19292, "val_images": 4134, "test_images": 4132,
+    "train_patients": 140, "val_patients": 30, "test_patients": 30
+  },
+  "training": {
+    "optimizer": "", "learning_rate": null, "batch_size": null, "epochs": null,
+    "loss": "BCEWithLogitsLoss", "seed": 42, "torch_version": "", "weights_sha256": ""
+  },
+  "training_history": [],
+  "validation_metrics": {},
+  "evaluation": null,
+  "intended_use": "Research use on single-cell thin-smear crops. Not for clinical diagnosis.",
+  "limitations": [
+    "Trained on cell-crop images, not whole-slide images.",
+    "Labels have not received independent expert microscopy review within this project.",
+    "Patient groups come from mapping reconciliation, not clinical record verification.",
+    "Patient-level splitting does not establish generalisation to other hospitals or microscopes.",
+    "No parasite-density estimation and no clinically validated diagnostic capability."
+  ],
+  "released_at": null
+}
