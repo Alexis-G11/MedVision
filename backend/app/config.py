@@ -1,11 +1,14 @@
 """Application settings, loaded from environment variables or backend/.env."""
 from __future__ import annotations
 
+import json
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field, field_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from typing import Annotated
+
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
@@ -20,7 +23,7 @@ class Settings(BaseSettings):
     # --- General -------------------------------------------------------------
     environment: str = Field(default="development", description="development | production")
     app_name: str = "MedVision AI API"
-    cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
+    cors_origins: Annotated[list[str], NoDecode] = Field(default_factory=lambda: ["http://localhost:5173"])
     log_level: str = "INFO"
 
     # --- Supabase ------------------------------------------------------------
@@ -35,7 +38,7 @@ class Settings(BaseSettings):
 
     # --- Uploads -------------------------------------------------------------
     max_upload_mb: int = 20
-    allowed_image_types: list[str] = Field(
+    allowed_image_types: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["image/png", "image/jpeg", "image/bmp", "image/webp", "image/tiff"]
     )
 
@@ -54,8 +57,11 @@ class Settings(BaseSettings):
     @field_validator("cors_origins", "allowed_image_types", mode="before")
     @classmethod
     def _split_csv(cls, value: object) -> object:
-        if isinstance(value, str) and not value.strip().startswith("["):
-            return [item.strip() for item in value.split(",") if item.strip()]
+        if isinstance(value, str):
+            text = value.strip()
+            if text.startswith("["):
+                return json.loads(text)
+            return [item.strip() for item in text.split(",") if item.strip()]
         return value
 
     @field_validator("supabase_url")
