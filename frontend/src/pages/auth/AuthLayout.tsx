@@ -1,6 +1,12 @@
 import { ReactNode } from 'react';
 import { BrandMark } from '@/components/layout/BrandMark';
-import { SmearField } from './SmearField';
+import { MriView, SmearView, XRayView } from './ModalityArt';
+
+const MODALITIES = [
+  { title: 'Malaria microscopy', status: 'Live', live: true, Art: SmearView },
+  { title: 'Bone fracture X-ray', status: 'In development', live: false, Art: XRayView },
+  { title: 'Brain tumor MRI', status: 'In development', live: false, Art: MriView },
+];
 
 export function AuthLayout({ title, subtitle, children, footer }: { title: string; subtitle?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
@@ -10,11 +16,26 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
           <BrandMark className="h-8 w-8" />
           <span className="font-semibold">MedVision AI</span>
         </div>
-        <SmearField className="mx-auto my-6 w-full max-w-[520px] animate-fade-in" />
+        <div className="my-8 grid animate-fade-in grid-cols-3 gap-4">
+          {MODALITIES.map(({ title, status, live, Art }) => (
+            <figure key={title}>
+              <div className="aspect-square overflow-hidden rounded-lg bg-black/40 ring-1 ring-white/10">
+                <Art className="h-full w-full" />
+              </div>
+              <figcaption className="mt-3">
+                <p className="text-sm font-medium">{title}</p>
+                <p className={`mt-1 inline-flex items-center gap-1.5 text-xs ${live ? 'text-emerald-300' : 'text-amber-300'}`}>
+                  <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-emerald-300' : 'bg-amber-300'}`} />
+                  {status}
+                </p>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
         <div className="max-w-md">
-          <p className="text-xl font-medium leading-snug">Medical imaging models you can inspect, question and document.</p>
+          <p className="text-xl font-medium leading-snug">One workspace for microscopy, X-ray and MRI models you can inspect, question and document.</p>
           <p className="mt-3 text-sm leading-relaxed text-white/60">
-            Malaria microscopy is live. Bone fracture and brain tumor modules are in development. Every output is a research result for qualified review, not a diagnosis.
+            Every output is a research result for qualified review, not a diagnosis.
           </p>
         </div>
       </section>
