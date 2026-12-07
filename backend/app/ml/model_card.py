@@ -72,12 +72,49 @@ class GradCamConfig(BaseModel):
     target_layer: str = Field(description="Dotted attribute path to the conv layer, e.g. 'features.6'")
 
 
+class Calibration(BaseModel):
+    method: Literal["temperature_scaling"] = "temperature_scaling"
+    temperature: float = Field(gt=0)
+    fitted_on: str | None = None
+
+
+class Abstention(BaseModel):
+    """Calibrated positive-class probabilities in [low, high) return "unable to assess"."""
+
+    low: float = Field(ge=0, le=1)
+    high: float = Field(ge=0, le=1)
+    validation_rate: float | None = None
+
+
+class OodConfig(BaseModel):
+    file: str
+    max_distance: float = Field(gt=0)
+    method: str | None = None
+
+
+class CamConfig(BaseModel):
+    """Linear-head weights over the final feature map: CAM = ReLU(sum_k w_k A_k) (exact Grad-CAM for GAP + linear)."""
+
+    weights: list[float]
+    bias: float = 0.0
+
+
+class Wording(BaseModel):
+    object_assessed: str = "image"
+    positive: str
+    negative: str
+    unable: str = "Unable to assess this image."
+
+
 class ModelCard(BaseModel):
     module: str
     name: str
     version: str
+    task: str = "image_classification"
     framework: Literal["pytorch", "torchscript", "onnx"]
     weights_file: str
+    weights_sha256: str | None = None
+    onnx_outputs: dict[str, str] | None = Field(None, description="ONNX output names, e.g. {'logit': 'logit', 'features': 'features'}")
     architecture: str | None = Field(
         None, description="For framework=pytorch: 'module.path:ClassName' importable from app.ml.architectures"
     )
@@ -87,6 +124,14 @@ class ModelCard(BaseModel):
     output: Literal["sigmoid_logit", "softmax_logits", "probabilities"] = "sigmoid_logit"
     decision_threshold: float = Field(0.5, ge=0.0, le=1.0)
     preprocessing: Preprocessing
+    preprocessing_version: str | None = None
+    threshold_version: str | None = None
+    calibration: Calibration | None = None
+    abstention: Abstention | None = None
+    ood: OodConfig | None = None
+    quality_gate: dict | None = None
+    cam: CamConfig | None = None
+    wording: Wording | None = None
     gradcam: GradCamConfig | None = None
     dataset: DatasetInfo = Field(default_factory=DatasetInfo)
     training: dict = Field(default_factory=dict)
@@ -108,4 +153,6 @@ class ModelCard(BaseModel):
                 raise ValueError("positive_label must be one of labels")
         if self.framework == "pytorch" and not self.architecture:
             raise ValueError("framework 'pytorch' requires 'architecture'")
+        if self.abstention and not self.abstention.low <= self.decision_threshold <= self.abstention.high:
+            raise ValueError("abstention band must contain decision_threshold")
         return self

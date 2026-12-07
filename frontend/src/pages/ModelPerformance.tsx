@@ -105,6 +105,19 @@ function CardView({ card }: { card: ModelCard }) {
         </Section>
       </div>
 
+      {(card.calibration || card.abstention || card.ood || card.quality_gate) && (
+        <Section title="Safety controls" note="Fitted on training and validation data only; applied to every upload">
+          <Rows rows={[
+            ['Input quality gate', card.quality_gate ? 'On: size, background, contrast, sharpness and colour must match the training images' : 'Off'],
+            ['Out-of-distribution check', card.ood ? `On: feature-space distance above ${card.ood.max_distance.toFixed(1)} is not assessed` : 'Off'],
+            ['Calibration', card.calibration ? `Temperature scaling, T = ${card.calibration.temperature.toFixed(3)}` : 'None (scores are not probabilities)'],
+            ['Decision threshold', `${card.decision_threshold.toFixed(3)}${card.threshold_version ? ` (${card.threshold_version})` : ''}`],
+            ['Abstention band', card.abstention ? `${card.abstention.low.toFixed(3)} to ${card.abstention.high.toFixed(3)}${card.abstention.validation_rate != null ? `, ${(card.abstention.validation_rate * 100).toFixed(1)}% of validation images` : ''}` : 'None'],
+            ['Weights checksum', card.weights_sha256 ? <code className="text-xs">{card.weights_sha256.slice(0, 16)}…</code> : '—'],
+          ]} />
+        </Section>
+      )}
+
       {(card.intended_use || card.limitations.length > 0) && (
         <Section title="Intended use and limitations">
           {card.intended_use && <p className="text-sm">{card.intended_use}</p>}

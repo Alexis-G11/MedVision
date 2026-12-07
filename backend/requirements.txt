@@ -10,3 +10,4 @@ pillow==13.0.0
 numpy==2.4.6
 reportlab==5.1.2
 anthropic==2.14.0
+onnxruntime==1.22.0  # runs exported models (no PyTorch needed in production)

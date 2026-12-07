@@ -17,8 +17,11 @@ from .model_card import ModelCard
 class Predictor(Protocol):
     supports_gradcam: bool
 
+    def forward(self, batch: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+        """Raw model output for a batch of one (logit(s), shape [k]) and, if available, the final feature map [C, h, w]."""
+
     def predict(self, batch: np.ndarray) -> np.ndarray:
-        """Return probabilities with shape [len(card.labels)] for a batch of one."""
+        """Return uncalibrated probabilities with shape [len(card.labels)] for a batch of one."""
 
     def gradcam(self, batch: np.ndarray, class_index: int) -> np.ndarray | None:
         """Return a [H, W] activation map in [0, 1], or None if unsupported."""
@@ -67,10 +70,13 @@ class TorchPredictor:
         self._model.eval()
         torch.set_num_threads(max(1, min(4, torch.get_num_threads())))
 
-    def predict(self, batch: np.ndarray) -> np.ndarray:
+    def forward(self, batch: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
         with self._torch.inference_mode():
             raw = self._model(self._torch.from_numpy(batch)).cpu().numpy()
-        return outputs_to_probabilities(raw[0], self._card)
+        return np.asarray(raw[0]).reshape(-1), None
+
+    def predict(self, batch: np.ndarray) -> np.ndarray:
+        return outputs_to_probabilities(self.forward(batch)[0], self._card)
 
     def gradcam(self, batch: np.ndarray, class_index: int) -> np.ndarray | None:
         if not self.supports_gradcam or self._card.gradcam is None:
@@ -104,18 +110,32 @@ class TorchPredictor:
 
 
 class OnnxPredictor:
+    """ONNX Runtime inference. If the graph also outputs the final feature map, the platform can compute
+    the class activation map (card.cam) and the out-of-distribution distance (card.ood) without PyTorch."""
+
     supports_gradcam = False
 
     def __init__(self, card: ModelCard, directory: Path) -> None:
         import onnxruntime as ort  # noqa: PLC0415
 
         self._card = card
-        self._session = ort.InferenceSession(str(directory / card.weights_file), providers=["CPUExecutionProvider"])
+        options = ort.SessionOptions()
+        options.intra_op_num_threads = 2
+        self._session = ort.InferenceSession(str(directory / card.weights_file), options, providers=["CPUExecutionProvider"])
         self._input = self._session.get_inputs()[0].name
+        names = [o.name for o in self._session.get_outputs()]
+        wanted = card.onnx_outputs or {}
+        self._logit_name = wanted.get("logit", names[0])
+        self._feature_name = wanted.get("features") if wanted.get("features") in names else None
+
+    def forward(self, batch: np.ndarray) -> tuple[np.ndarray, np.ndarray | None]:
+        wanted = [self._logit_name] + ([self._feature_name] if self._feature_name else [])
+        out = self._session.run(wanted, {self._input: batch})
+        fmap = out[1][0] if self._feature_name else None
+        return np.asarray(out[0][0]).reshape(-1), fmap
 
     def predict(self, batch: np.ndarray) -> np.ndarray:
-        raw = self._session.run(None, {self._input: batch})[0]
-        return outputs_to_probabilities(raw[0], self._card)
+        return outputs_to_probabilities(self.forward(batch)[0], self._card)
 
     def gradcam(self, batch: np.ndarray, class_index: int) -> np.ndarray | None:
         return None

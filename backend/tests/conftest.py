@@ -42,10 +42,13 @@ class FakePredictor:
     def __init__(self, *_args) -> None:
         self.last_batch: np.ndarray | None = None
 
-    def predict(self, batch: np.ndarray) -> np.ndarray:
+    def forward(self, batch: np.ndarray):
         self.last_batch = batch
         logit = float(batch[0, 0].mean() - batch[0].mean()) * 10
-        p = 1 / (1 + np.exp(-logit))
+        return np.array([logit]), None
+
+    def predict(self, batch: np.ndarray) -> np.ndarray:
+        p = 1 / (1 + np.exp(-self.forward(batch)[0][0]))
         return np.array([1 - p, p])
 
     def gradcam(self, batch: np.ndarray, class_index: int) -> np.ndarray:

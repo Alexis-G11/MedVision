@@ -33,14 +33,25 @@ def module_info(loaded: LoadedModel) -> ModuleInfo:
     spec, card = loaded.spec, loaded.card
     summary = None
     if card is not None and loaded.predictor is not None:
+        controls = []
+        if card.quality_gate:
+            controls.append("Input quality checks (size, background, contrast, sharpness, colour) before the model runs")
+        if card.ood:
+            controls.append("Out-of-distribution check: images unlike the validation data are not assessed")
+        if card.calibration:
+            controls.append(f"Scores calibrated on validation data (temperature {card.calibration.temperature:.2f})")
+        if card.abstention:
+            controls.append(f"Scores between {card.abstention.low:.2f} and {card.abstention.high:.2f} return \"unable to assess\"")
         summary = ModelSummary(
+            object_assessed=card.wording.object_assessed if card.wording else None,
+            safety_controls=controls,
             name=card.name,
             version=card.version,
             framework=card.framework,
             labels=card.labels,
             input_size=card.preprocessing.input_size,
             decision_threshold=card.decision_threshold if card.output == "sigmoid_logit" else None,
-            supports_gradcam=loaded.predictor.supports_gradcam,
+            supports_gradcam=loaded.supports_explanations,
             released_at=card.released_at,
             test_metrics=card.evaluation.metrics if card.evaluation else {},
         )

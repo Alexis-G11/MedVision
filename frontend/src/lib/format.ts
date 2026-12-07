@@ -16,8 +16,14 @@ export function formatRelative(iso: string): string {
   return formatDate(iso);
 }
 
-export const formatPercent = (value: number | null | undefined, digits = 1) =>
-  value === null || value === undefined ? '—' : `${(value * 100).toFixed(digits)}%`;
+/** Percent for model scores. Never shows 100% or 0%: a model output is not certainty (safety blueprint §17.1). */
+export function formatPercent(value: number | null | undefined, digits = 1): string {
+  if (value === null || value === undefined || Number.isNaN(value)) return '—';
+  const floor = 10 ** -(digits + 2);
+  if (value >= 1 - floor) return `> ${(100 - 10 ** -digits).toFixed(digits)}%`;
+  if (value <= floor) return `< ${(10 ** -digits).toFixed(digits)}%`;
+  return `${(value * 100).toFixed(digits)}%`;
+}
 
 export function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;

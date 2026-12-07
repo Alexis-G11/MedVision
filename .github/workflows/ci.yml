@@ -21,3 +21,13 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm run build
+  ml:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ml } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: pip install torch==2.2.2 --index-url https://download.pytorch.org/whl/cpu
+      - run: pip install numpy==1.26.4 pillow==13.0.0 pydantic==2.14.4 matplotlib==3.9.4 onnx==1.17.0 onnxruntime==1.22.0 pytest==9.2.0
+      - run: python -m pytest -q

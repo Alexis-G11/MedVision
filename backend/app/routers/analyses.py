@@ -23,7 +23,7 @@ from ..services.storage import Storage
 router = APIRouter(prefix="/api/analyses", tags=["analyses"])
 
 _REF_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
-SUMMARY_COLUMNS = "id,reference,module,status,predicted_label,confidence,model_name,model_version,review_status,created_at"
+SUMMARY_COLUMNS = "id,reference,module,status,output_status,predicted_label,confidence,model_name,model_version,review_status,created_at"
 
 
 def new_reference() -> str:
@@ -32,7 +32,8 @@ def new_reference() -> str:
 
 
 def to_summary(row: dict) -> AnalysisSummary:
-    return AnalysisSummary.model_validate({**row, "review_status": row.get("review_status") or "unreviewed"})
+    return AnalysisSummary.model_validate({**row, "review_status": row.get("review_status") or "unreviewed",
+                                           "output_status": row.get("output_status") or "result_available"})
 
 
 async def to_analysis(row: dict, storage: Storage, settings: Settings) -> Analysis:
@@ -41,10 +42,17 @@ async def to_analysis(row: dict, storage: Storage, settings: Settings) -> Analys
         key=lambda p: -p.probability,
     )
     meta = row.get("image_meta") or None
+    details = row.get("inference_details") or {}
     return Analysis.model_validate(
         {
             **row,
             "review_status": row.get("review_status") or "unreviewed",
+            "output_status": row.get("output_status") or "result_available",
+            "status_reasons": row.get("status_reasons") or [],
+            "result_text": details.get("result_text"),
+            "score_kind": details.get("score_kind", "model_score"),
+            "object_assessed": details.get("object_assessed"),
+            "model_card_versions": details.get("versions", {}),
             "probabilities": probabilities,
             "image": ImageMeta.model_validate(meta) if meta else None,
             "image_url": await storage.signed_url(row["image_path"], settings.signed_url_ttl_seconds) if row.get("image_path") else None,
@@ -117,6 +125,7 @@ async def create_analysis(
 
     card = loaded.card
     pre = card.preprocessing
+    available = output.status == "result_available"
     row = await db.insert(
         "analyses",
         {
@@ -125,8 +134,10 @@ async def create_analysis(
             "reference": new_reference(),
             "module": module,
             "status": "completed",
-            "predicted_label": output.label,
-            "confidence": output.confidence,
+            "output_status": output.status,
+            "status_reasons": output.reasons,
+            "predicted_label": output.label if available else None,
+            "confidence": output.confidence if available else None,
             "probabilities": output.probabilities,
             "threshold": output.threshold,
             "model_name": card.name,
@@ -137,6 +148,16 @@ async def create_analysis(
                 "normalization": "channel-wise mean/std" if pre.mean else f"divide by {pre.scale:g}",
             },
             "processing_ms": output.processing_ms,
+            "inference_details": {
+                "result_text": output.result_text,
+                "score_kind": output.score_kind,
+                "raw_score": output.raw_score,
+                "object_assessed": card.wording.object_assessed if card.wording else None,
+                "versions": {"model": card.version, "preprocessing": card.preprocessing_version,
+                             "threshold": card.threshold_version, "weights_sha256": card.weights_sha256},
+                "checks": {k: v for k, v in output.checks.items() if k != "quality_gate"}
+                | ({"quality_gate_passed": output.checks["quality_gate"]["passed"]} if "quality_gate" in output.checks else {}),
+            },
             "image_path": image_path,
             "gradcam_path": gradcam_path,
             "image_meta": {
@@ -150,8 +171,10 @@ async def create_analysis(
             "review_status": "unreviewed",
         },
     )
-    await notify(db, user.id, "analysis", f"{spec.title}: {output.label}", f"Reference {row['reference']}", f"/results/{analysis_id}")
-    await audit(db, user, "analysis.create", "analysis", analysis_id, {"module": module, "model_version": card.version})
+    headline = output.label if available else "Unable to assess"
+    await notify(db, user.id, "analysis", f"{spec.title}: {headline}", f"Reference {row['reference']}", f"/results/{analysis_id}")
+    await audit(db, user, "analysis.create", "analysis", analysis_id,
+                {"module": module, "model_version": card.version, "output_status": output.status})
     return await to_analysis(row, storage, settings)
 
 
@@ -186,14 +209,15 @@ async def export_csv(user: CurrentUser = Depends(get_current_user), db: Database
     rows, _ = await db.select(
         "analyses",
         Query(filters=[eq("user_id", user.id)], limit=10000,
-              columns=SUMMARY_COLUMNS + ",probabilities,threshold,processing_ms,reviewer_comment,notes"),
+              columns=SUMMARY_COLUMNS + ",probabilities,threshold,processing_ms,reviewer_comment,notes,status_reasons"),
     )
     buffer = io.StringIO()
     writer = csv.writer(buffer)
-    writer.writerow(["reference", "created_at", "module", "predicted_label", "confidence", "threshold", "model", "model_version",
-                     "review_status", "reviewer_comment", "notes", "processing_ms", "probabilities"])
+    writer.writerow(["reference", "created_at", "module", "output_status", "status_reasons", "predicted_label", "confidence",
+                     "threshold", "model", "model_version", "review_status", "reviewer_comment", "notes", "processing_ms", "probabilities"])
     for r in rows:
-        writer.writerow([r["reference"], r["created_at"], r["module"], r.get("predicted_label"), r.get("confidence"), r.get("threshold"),
+        writer.writerow([r["reference"], r["created_at"], r["module"], r.get("output_status") or "result_available",
+                         " | ".join(r.get("status_reasons") or []), r.get("predicted_label"), r.get("confidence"), r.get("threshold"),
                          r.get("model_name"), r.get("model_version"), r.get("review_status"), r.get("reviewer_comment"), r.get("notes"),
                          r.get("processing_ms"), r.get("probabilities")])
     await audit(db, user, "analysis.export", "analysis", None, {"rows": len(rows)})

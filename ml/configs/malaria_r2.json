@@ -1,0 +1,77 @@
+{
+  "_comment": "Round 2 (see ml/README.md, 'Round 2'). Changes from round 1: realistic acquisition augmentation (light/contrast/saturation +-30%, blur, JPEG, noise, low resolution); quality gate fitted on training images plus their augmented copies; early stopping needs a real improvement (min_delta); channels_last for speed. Everything else identical, so the comparison is fair.",
+  "project_root": "~/MedVision-AI-Research",
+  "images_dir": "datasets/malaria/cell_images",
+  "manifests_dir": "datasets/malaria/manifests",
+  "freeze_dir": "datasets/malaria/curation_freeze",
+  "manifest_checksum_file": "manifest_checksums.sha256",
+  "train_manifest": "malaria_train_manifest.csv",
+  "validation_manifest": "malaria_validation_manifest.csv",
+  "test_manifest": "malaria_test_manifest.csv",
+  "columns": {
+    "image": null,
+    "label": null,
+    "patient": null
+  },
+  "positive_label": "Parasitized",
+  "negative_label": "Uninfected",
+  "output_dir": "outputs/malaria_r2",
+  "seed": 42,
+  "model_name": "MalariaCellCNN",
+  "model_version": "0.2.0",
+  "preprocessing": {
+    "input_size": [
+      128,
+      128
+    ],
+    "interpolation": "bilinear",
+    "color_mode": "RGB",
+    "scale": 255.0,
+    "normalization": "train_channel_stats"
+  },
+  "model": {
+    "widths": [
+      32,
+      64,
+      128,
+      256
+    ],
+    "dropout": 0.3
+  },
+  "training": {
+    "epochs": 40,
+    "batch_size": 64,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "early_stopping_patience": 6,
+    "num_workers": 2,
+    "augmentation": {
+      "flips": true,
+      "rotate90": true,
+      "brightness": 0.3,
+      "contrast": 0.3,
+      "saturation": 0.3,
+      "degradations": {
+        "p": 0.2,
+        "blur_max_radius": 1.5,
+        "jpeg_min_quality": 40,
+        "noise_max_sigma": 10,
+        "downscale_min": 0.5
+      }
+    },
+    "early_stopping_min_delta": 0.002,
+    "channels_last": true
+  },
+  "safety": {
+    "target_sensitivity": 0.97,
+    "confident_sensitivity": 0.995,
+    "confident_specificity": 0.995,
+    "max_abstention": 0.08,
+    "ood_quantile": 0.995,
+    "bootstrap_samples": 2000
+  },
+  "quality_gate": {
+    "include_augmented_copies": true,
+    "margin": 0.1
+  }
+}

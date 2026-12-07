@@ -21,6 +21,7 @@ backend/               FastAPI service
   app/ml/architectures/  network classes you write during model development
   model_store/         deployed model cards + weights (weights are git-ignored)
   tests/               pytest suite
+ml/                    training pipeline for the models (see ml/README.md)
 supabase/migrations/   database schema, RLS policies, storage bucket
 docs/                  setup guide, architecture, research handover
 ```

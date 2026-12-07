@@ -47,6 +47,9 @@ def describe_analysis(row: dict, registry: ModelRegistry) -> str:
         "\nThe user has linked this conversation to one of their analyses:",
         f"- Reference: {row.get('reference')}",
         f"- Module: {row.get('module')}",
+        f"- Output status: {row.get('output_status') or 'result_available'}"
+        + (f" (reasons: {'; '.join(row.get('status_reasons') or [])})" if row.get("status_reasons") else ""),
+        f"- Object assessed: {(row.get('inference_details') or {}).get('object_assessed') or 'image'}",
         f"- Predicted label: {row.get('predicted_label')} (model probability {row.get('confidence'):.3f})" if row.get("confidence") is not None else "",
         f"- Class probabilities: {probs}" if probs else "",
         f"- Decision threshold: {row.get('threshold')}" if row.get("threshold") is not None else "",

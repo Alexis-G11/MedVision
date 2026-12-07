@@ -42,6 +42,7 @@ async def dashboard(user: CurrentUser = Depends(get_current_user), db: Database 
         by_module=dict(Counter(r["module"] for r in rows)),
         by_label=dict(Counter(r["predicted_label"] for r in rows if r.get("predicted_label"))),
         by_review_status=dict(Counter(r.get("review_status") or "unreviewed" for r in rows)),
+        by_output_status=dict(Counter(r.get("output_status") or "result_available" for r in rows)),
         daily=[DailyCount(date=(start + timedelta(days=i)).isoformat(), count=daily[start + timedelta(days=i)]) for i in range(WINDOW_DAYS)],
         mean_confidence=sum(confidences) / len(confidences) if confidences else None,
         recent=[to_summary(r) for r in rows[:6]],

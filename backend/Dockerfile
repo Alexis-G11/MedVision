@@ -1,9 +1,9 @@
 FROM python:3.11-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1
 WORKDIR /srv
-COPY requirements.txt requirements-ml.txt ./
-RUN pip install -r requirements.txt \
- && pip install torch --index-url https://download.pytorch.org/whl/cpu
+COPY requirements.txt ./
+# Models are exported to ONNX and run with onnxruntime (in requirements.txt); PyTorch is not needed in production.
+RUN pip install -r requirements.txt
 COPY app ./app
 COPY model_store ./model_store
 RUN useradd --create-home api && chown -R api /srv

@@ -13,12 +13,14 @@ __pycache__/
 node_modules/
 dist/
 
-# Model weights and data (track cards, not weights)
+# Model weights and data. Exported ONNX models (a few MB) ARE committed so Render can serve them;
+# PyTorch checkpoints and datasets are not.
 backend/model_store/**/*.pt
 backend/model_store/**/*.pth
-backend/model_store/**/*.onnx
 backend/model_store/**/*.bin
 datasets/
+outputs/
+.venv-ml/
 
 # OS / editors
 .DS_Store

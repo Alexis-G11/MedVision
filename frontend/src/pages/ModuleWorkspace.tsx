@@ -31,6 +31,11 @@ function ModelPanel({ module }: { module: ModuleInfo }) {
           <div><dt className="text-xs text-muted">Decision threshold</dt><dd>{m.decisionThreshold ?? 'Highest probability'}</dd></div>
           <div className="col-span-2"><dt className="text-xs text-muted">Outputs</dt><dd className="mt-1 flex flex-wrap gap-1.5">{m.labels.map((l) => <LabelTag key={l} label={l} />)}</dd></div>
           <div className="col-span-2"><dt className="text-xs text-muted">Explanation</dt><dd>{m.supportsGradcam ? 'Grad-CAM overlay included' : 'Not available for this model'}</dd></div>
+          {m.safetyControls && m.safetyControls.length > 0 && (
+            <div className="col-span-2"><dt className="text-xs text-muted">Safety controls</dt>
+              <dd><ul className="mt-1 list-disc space-y-1 pl-4 text-xs leading-relaxed">{m.safetyControls.map((c) => <li key={c}>{c}</li>)}</ul></dd>
+            </div>
+          )}
         </dl>
       ) : (
         <p className="mt-2 text-sm text-muted">
@@ -174,6 +179,18 @@ export function ModuleWorkspace({ module }: { module: ModuleInfo }) {
             </Button>
           )}
           {error && <p role="alert" className="rounded border border-danger/25 bg-danger-soft px-3 py-2 text-xs text-danger">{error}</p>}
+
+          {module.key === 'malaria' && (
+            <section className="panel p-5">
+              <h2 className="text-sm font-semibold">Accepted input</h2>
+              <ul className="mt-2 list-disc space-y-1.5 pl-5 text-xs leading-relaxed text-muted">
+                <li><span className="text-ink">One segmented red blood cell</span> from a Giemsa-stained thin smear, cropped on a dark background like the NIH cell images.</li>
+                <li>Not a whole slide, a field of view, or a thick smear. These are refused or will not give meaningful output.</li>
+                <li>PNG is preferred. Heavily compressed, blurred or differently stained images may return "Unable to assess".</li>
+                <li>A result describes this one cell. It is never a patient diagnosis and never excludes malaria.</li>
+              </ul>
+            </section>
+          )}
 
           <ModelPanel module={module} />
           <p className="text-xs leading-relaxed text-muted">

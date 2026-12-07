@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, Download, Sparkles, Trash2 } from 'lucide-react';
+import { ArrowLeft, CircleSlash, Download, FlaskConical, Sparkles, Trash2 } from 'lucide-react';
 import { api, ApiError } from '@/lib/api';
 import { useAsync } from '@/hooks/useAsync';
 import { useAuth } from '@/context/AuthContext';
@@ -35,7 +35,7 @@ function Probabilities({ analysis }: { analysis: Analysis }) {
         );
       })}
       {analysis.threshold !== null && (
-        <p className="text-xs text-muted">The vertical mark shows the decision threshold ({analysis.threshold}). A positive label is returned when its probability reaches the threshold.</p>
+        <p className="text-xs text-muted">The vertical mark shows the decision threshold ({analysis.threshold.toFixed(3)}), chosen on validation data to meet a sensitivity target. A positive label is returned when the score reaches it.</p>
       )}
     </div>
   );
@@ -137,6 +137,11 @@ export function Results() {
         </div>
       </header>
 
+      <div className="mb-5 flex items-start gap-2.5 rounded border border-caution/30 bg-caution-soft px-3.5 py-2.5 text-xs leading-relaxed text-caution" role="note">
+        <FlaskConical className="mt-px h-4 w-4 shrink-0" />
+        <span><strong>Research use only.</strong> This output is from a research model that is not clinically validated. It must not be used to diagnose, treat or exclude disease.</span>
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
         <div className="space-y-4">
           <ImageViewer src={a.imageUrl} gradcamSrc={a.gradcamUrl} alt={`Submitted image ${a.reference}`}
@@ -149,12 +154,32 @@ export function Results() {
         </div>
 
         <div className="space-y-4">
-          <section className="panel p-5">
-            <h2 className="text-sm font-semibold">Model output</h2>
-            <p className={`mt-2 text-3xl font-semibold tracking-tight ${tone === 'positive' ? 'text-eosin' : tone === 'negative' ? 'text-viable' : 'text-primary'}`}>{a.predictedLabel ?? '—'}</p>
-            <p className="mt-0.5 text-sm text-muted">Model probability {formatPercent(a.confidence, 1)}. This is the model's score, not diagnostic certainty.</p>
-            <div className="mt-5"><Probabilities analysis={a} /></div>
-          </section>
+          {a.outputStatus === 'unable_to_assess' ? (
+            <section className="panel border-caution/40 p-5" aria-live="polite">
+              <h2 className="text-sm font-semibold">Model output</h2>
+              <p className="mt-2 flex items-center gap-2 text-2xl font-semibold tracking-tight text-caution"><CircleSlash className="h-6 w-6" /> Unable to assess</p>
+              <p className="mt-1 text-sm text-muted">The model was not allowed to give a result for this image. This is not a negative result.</p>
+              <ul className="mt-4 list-disc space-y-1.5 pl-5 text-sm">
+                {(a.statusReasons.length ? a.statusReasons : ['The image is outside the conditions the model was validated for.']).map((r) => <li key={r}>{r}</li>)}
+              </ul>
+              <p className="mt-4 rounded border border-line bg-raised px-3 py-2 text-xs leading-relaxed text-muted">
+                Next step: upload a suitable image ({a.objectAssessed ?? 'as described on the module page'}) or follow the standard laboratory procedure.
+              </p>
+            </section>
+          ) : (
+            <section className="panel p-5">
+              <h2 className="text-sm font-semibold">Model output</h2>
+              {a.objectAssessed && <p className="mt-0.5 text-xs text-muted">Object assessed: {a.objectAssessed}</p>}
+              <p className={`mt-2 text-3xl font-semibold tracking-tight ${tone === 'positive' ? 'text-eosin' : tone === 'negative' ? 'text-viable' : 'text-primary'}`}>{a.predictedLabel ?? '—'}</p>
+              {a.resultText && <p className="mt-1 text-sm">{a.resultText}</p>}
+              <p className="mt-2 text-sm text-muted">
+                {a.scoreKind === 'calibrated_probability'
+                  ? <>Calibrated probability {formatPercent(a.confidence, 1)}. Calibrated on validation data; it still is not diagnostic certainty.</>
+                  : <>Model score {formatPercent(a.confidence, 1)}. This score is not calibrated and should not be read as a probability.</>}
+              </p>
+              <div className="mt-5"><Probabilities analysis={a} /></div>
+            </section>
+          )}
 
           <ReviewPanel analysis={a} onSaved={(next) => setData(next)} />
 
@@ -163,6 +188,8 @@ export function Results() {
             <dl className="mt-3 space-y-2.5 text-sm">
               {[
                 ['Model', `${a.modelName ?? '—'} v${a.modelVersion ?? '—'}`],
+                ...(a.modelCardVersions.preprocessing ? [['Preprocessing version', a.modelCardVersions.preprocessing]] : []),
+                ...(a.modelCardVersions.threshold ? [['Threshold version', a.modelCardVersions.threshold]] : []),
                 ['Processing time', a.processingMs !== null ? `${a.processingMs} ms` : '—'],
                 ['Image', a.image ? `${a.image.name}, ${a.image.width} × ${a.image.height} px, ${formatBytes(a.image.size)}` : '—'],
                 ...Object.entries(a.preprocessing).map(([k, v]) => [k === 'colorMode' ? 'Colour mode' : k.charAt(0).toUpperCase() + k.slice(1), v]),

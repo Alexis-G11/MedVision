@@ -1,0 +1,10 @@
+# Training environment for an Intel Mac (x86_64), Python 3.11.
+# PyTorch 2.2.2 is the last release with Intel-Mac builds; it needs NumPy 1.x.
+torch==2.2.2
+numpy==1.26.4
+pillow==13.0.0
+pydantic==2.14.4
+matplotlib==3.9.4
+onnx==1.17.0
+onnxruntime==1.22.0
+pytest==9.2.0

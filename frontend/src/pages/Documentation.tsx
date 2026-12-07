@@ -14,7 +14,7 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
     id: 'malaria', title: 'Malaria detection inputs',
     body: (
       <>
-        <p>The malaria model classifies <strong>single segmented red blood cells</strong> from Giemsa-stained thin blood smears as <em>Parasitized</em> or <em>Uninfected</em>. It was developed on cell crops, not whole slides or fields of view. Uploading a whole field, a thick smear or another stain is outside what the model was built for, and its output will not be meaningful.</p>
+        <p>The malaria research model classifies <strong>single segmented red blood cells</strong> from Giemsa-stained thin blood smears as <em>Parasitized</em> or <em>Uninfected</em>. It was developed on cell crops, not whole slides or fields of view. Uploading a whole field, a thick smear or another stain is outside what the model was built for, and its output will not be meaningful.</p>
         <p>Images are resized and normalised by the server exactly as during training. The settings are listed on the Model performance page.</p>
       </>
     ),
@@ -26,6 +26,15 @@ const SECTIONS: { id: string; title: string; body: React.ReactNode }[] = [
         <p><strong>Model output</strong> is the label the model assigns. <strong>Model probability</strong> is the model's score for that label between 0 and 1. It is not the probability that the patient has malaria, and a high score can still be wrong.</p>
         <p>For two-class models, a <strong>decision threshold</strong> converts the probability into a label. The result page marks the threshold on the probability bar.</p>
         <p><strong>Grad-CAM</strong> colours the regions that most influenced the output. Use it to check whether the model attended to parasite structures rather than cell edges, staining artefacts or background. It does not prove the model is correct.</p>
+      </>
+    ),
+  },
+  {
+    id: 'unable', title: '"Unable to assess" results',
+    body: (
+      <>
+        <p>The model is allowed to refuse. You will see <strong>Unable to assess</strong>, with the reasons, when the image fails the input checks (wrong size, blur, unusual colours or compression), when it is unlike the images the model was validated on, or when the score falls in a narrow uncertain band around the decision threshold.</p>
+        <p>Unable to assess is never a negative result. Upload a suitable image or follow the standard laboratory procedure.</p>
       </>
     ),
   },

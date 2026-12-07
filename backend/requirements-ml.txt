@@ -1,5 +1,3 @@
-# Inference runtime. Install ONE of these, matching the "framework" in your model card.
-# PyTorch (framework "pytorch" or "torchscript"; needed for Grad-CAM). Pin it to the version you train with.
+# Only needed to serve framework="pytorch"/"torchscript" model cards (e.g. for local Grad-CAM experiments).
+# Exported ONNX models need nothing beyond requirements.txt.
 torch
-# ONNX Runtime (framework "onnx"; smaller, no Grad-CAM)
-# onnxruntime

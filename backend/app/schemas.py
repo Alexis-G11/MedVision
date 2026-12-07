@@ -43,6 +43,8 @@ class ModelSummary(ApiModel):
     supports_gradcam: bool
     released_at: str | None = None
     test_metrics: dict[str, float] = Field(default_factory=dict)
+    object_assessed: str | None = None
+    safety_controls: list[str] = Field(default_factory=list)
 
 
 class Deployment(ApiModel):
@@ -75,11 +77,15 @@ class ImageMeta(ApiModel):
     mime_type: str
 
 
+OutputStatus = Literal["result_available", "unable_to_assess"]
+
+
 class AnalysisSummary(ApiModel):
     id: str
     reference: str
     module: str
     status: str
+    output_status: OutputStatus = "result_available"
     predicted_label: str | None
     confidence: float | None
     model_name: str | None
@@ -89,6 +95,11 @@ class AnalysisSummary(ApiModel):
 
 
 class Analysis(AnalysisSummary):
+    status_reasons: list[str] = Field(default_factory=list)
+    result_text: str | None = None
+    score_kind: Literal["calibrated_probability", "model_score"] = "model_score"
+    object_assessed: str | None = None
+    model_card_versions: dict[str, str | None] = Field(default_factory=dict)
     probabilities: list[ClassProbability] = Field(default_factory=list)
     threshold: float | None = None
     preprocessing: dict[str, Any] = Field(default_factory=dict)
@@ -126,6 +137,7 @@ class Dashboard(ApiModel):
     by_module: dict[str, int]
     by_label: dict[str, int]
     by_review_status: dict[str, int]
+    by_output_status: dict[str, int] = Field(default_factory=dict)
     daily: list[DailyCount]
     mean_confidence: float | None
     recent: list[AnalysisSummary]

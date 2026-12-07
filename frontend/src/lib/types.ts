@@ -27,6 +27,8 @@ export interface ModelSummary {
   supportsGradcam: boolean;
   releasedAt: string | null;
   testMetrics: Record<string, number>;
+  objectAssessed?: string | null;
+  safetyControls?: string[];
 }
 
 export interface ModuleInfo {
@@ -40,11 +42,14 @@ export interface ModuleInfo {
   model: ModelSummary | null;
 }
 
+export type OutputStatus = 'result_available' | 'unable_to_assess';
+
 export interface AnalysisSummary {
   id: string;
   reference: string;
   module: ModuleKey;
   status: string;
+  outputStatus: OutputStatus;
   predictedLabel: string | null;
   confidence: number | null;
   modelName: string | null;
@@ -54,6 +59,11 @@ export interface AnalysisSummary {
 }
 
 export interface Analysis extends AnalysisSummary {
+  statusReasons: string[];
+  resultText: string | null;
+  scoreKind: 'calibrated_probability' | 'model_score';
+  objectAssessed: string | null;
+  modelCardVersions: Record<string, string | null>;
   probabilities: { label: string; probability: number }[];
   threshold: number | null;
   preprocessing: Record<string, string>;
@@ -79,6 +89,7 @@ export interface DashboardData {
   byModule: Record<string, number>;
   byLabel: Record<string, number>;
   byReviewStatus: Record<string, number>;
+  byOutputStatus?: Record<string, number>;
   daily: { date: string; count: number }[];
   meanConfidence: number | null;
   recent: AnalysisSummary[];
@@ -128,6 +139,15 @@ export interface ModelCard {
     std: number[] | null;
   };
   gradcam: { target_layer: string } | null;
+  task?: string;
+  calibration?: { method: string; temperature: number; fitted_on?: string | null } | null;
+  abstention?: { low: number; high: number; validation_rate?: number | null } | null;
+  ood?: { max_distance: number; method?: string | null } | null;
+  quality_gate?: Record<string, unknown> | null;
+  wording?: { object_assessed: string; positive: string; negative: string; unable: string } | null;
+  preprocessing_version?: string | null;
+  threshold_version?: string | null;
+  weights_sha256?: string | null;
   dataset: Record<string, string | number | null>;
   training: Record<string, unknown>;
   training_history: { epoch: number; train_loss: number | null; val_loss: number | null; train_accuracy: number | null; val_accuracy: number | null }[];

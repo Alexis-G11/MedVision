@@ -1,7 +1,8 @@
 import { labelTone } from '@/lib/modules';
 import { Tag } from './Tag';
 
-export function LabelTag({ label }: { label: string | null }) {
+export function LabelTag({ label, unable = false }: { label: string | null; unable?: boolean }) {
+  if (unable) return <Tag tone="caution">Unable to assess</Tag>;
   if (!label) return <span className="text-muted">—</span>;
   const tone = labelTone(label);
   return <Tag tone={tone === 'neutral' ? 'primary' : tone}>{label}</Tag>;

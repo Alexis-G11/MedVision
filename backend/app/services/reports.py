@@ -95,11 +95,22 @@ def build_analysis_pdf(
         Paragraph(f"{module_title} &nbsp;|&nbsp; Reference {analysis['reference']} &nbsp;|&nbsp; Generated {datetime.now(timezone.utc).strftime('%d %b %Y, %H:%M UTC')}", s["sub"]),
     ]
 
-    label = analysis.get("predicted_label") or "—"
-    confidence = analysis.get("confidence")
+    details = analysis.get("inference_details") or {}
+    story.append(Paragraph("RESEARCH USE ONLY. Not a medical diagnosis. Not for clinical decisions.", s["small"]))
     story.append(Paragraph("Model output", s["h"]))
-    story.append(Paragraph(f"{label} ({confidence * 100:.1f}% model probability)" if confidence is not None else label, s["result"]))
-    probs = analysis.get("probabilities") or {}
+    if (analysis.get("output_status") or "result_available") != "result_available":
+        story.append(Paragraph("Unable to assess", s["result"]))
+        for reason in analysis.get("status_reasons") or []:
+            story.append(Paragraph(f"• {reason}", s["body"]))
+        probs = {}
+    else:
+        label = analysis.get("predicted_label") or "—"
+        confidence = analysis.get("confidence")
+        kind = "calibrated probability" if details.get("score_kind") == "calibrated_probability" else "model score (not a calibrated probability)"
+        story.append(Paragraph(f"{label} ({confidence * 100:.1f}% {kind})" if confidence is not None else label, s["result"]))
+        if details.get("result_text"):
+            story.append(Paragraph(details["result_text"], s["body"]))
+        probs = analysis.get("probabilities") or {}
     rows = [(k, f"{v * 100:.2f}%") for k, v in sorted(probs.items(), key=lambda kv: -kv[1])]
     if analysis.get("threshold") is not None:
         rows.append(("Decision threshold", f"{analysis['threshold']:.2f}"))
@@ -122,6 +133,8 @@ def build_analysis_pdf(
     story.append(_kv_table([
         ("Analysed", _fmt_date(analysis.get("created_at"))),
         ("Model", f"{analysis.get('model_name') or '—'} v{analysis.get('model_version') or '—'}"),
+        ("Object assessed", details.get("object_assessed") or "—"),
+        ("Versions", ", ".join(f"{k}: {v}" for k, v in (details.get("versions") or {}).items() if v and k != "weights_sha256") or "—"),
         ("Processing time", f"{analysis.get('processing_ms')} ms" if analysis.get("processing_ms") is not None else "—"),
         ("Input image", f"{image_meta.get('name', '—')} ({image_meta.get('width', '?')} × {image_meta.get('height', '?')} px)"),
         ("Preprocessing", ", ".join(f"{k}: {v}" for k, v in (analysis.get("preprocessing") or {}).items()) or "—"),
